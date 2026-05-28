@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>NeoChat</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box;font-family:'Poppins',sans-serif;}
+        body{background:linear-gradient(135deg,#0f0c20 0%,#15102a 100%);color:#fff;display:flex;justify-content:center;align-items:center;height:100vh;padding:10px;overflow:hidden;}
+        .main-container{display:flex;width:100%;max-width:1100px;height:85vh;gap:15px;position:relative;}
+        .admin-panel{width:320px;background:#140f26;border:1px solid rgba(255,255,255,0.08);border-radius:24px;padding:20px;display:flex;flex-direction:column;gap:12px;overflow-y:auto;transition:all 0.3s;z-index:10;}
+        .admin-panel.collapsed{width:0;padding:0;margin:0;border:none;overflow:hidden;opacity:0;pointer-events:none;}
+        .admin-panel h3{font-size:0.95rem;color:#ff758c;border-bottom:1px solid rgba(255,255,255,0.1);padding-bottom:3px;}
+        .form-group{display:flex;flex-direction:column;gap:3px;}
+        .form-group label{font-size:0.7rem;color:#a29bfe;}
+        .form-group input,.form-group select{background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);padding:6px 10px;border-radius:8px;color:#fff;outline:none;font-size:0.8rem;}
+        .panel-btn{background:linear-gradient(135deg,#6c5ce7 0%,#a29bfe 100%);border:none;color:#fff;padding:8px;border-radius:8px;font-weight:600;cursor:pointer;font-size:0.8rem;}
+        .btn-row{display:flex;gap:6px;}
+        .login-list{background:rgba(0,0,0,0.2);padding:8px;border-radius:10px;max-height:100px;overflow-y:auto;font-size:0.75rem;}
+        .login-item{border-bottom:1px solid rgba(255,255,255,0.05);padding:4px 0;color:#eee;}
+        .chat-card{flex:1;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);border-radius:24px;display:flex;flex-direction:column;overflow:hidden;transition:background 0.3s;}
+        .chat-header{padding:15px 20px;background:rgba(255,255,255,0.02);border-bottom:1px solid rgba(255,255,255,0.06);display:flex;align-items:center;justify-content:space-between;}
+        .header-left{display:flex;align-items:center;gap:12px;}
+        .toggle-admin-btn{display:none;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);color:#fff;width:35px;height:35px;border-radius:50%;cursor:pointer;align-items:center;justify-content:center;}
+        .chat-title h2{font-size:1.1rem;font-weight:600;background:linear-gradient(45deg,#ff758c,#ff7eb3);-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+        .stats-bar{display:flex;gap:12px;font-size:0.75rem;color:#b3b3b3;}
+        .messages-area{flex:1;padding:20px;overflow-y:auto;display:flex;flex-direction:column;gap:12px;}
+        .msg-row{display:flex;width:100%;align-items:center;gap:6px;}
+        .msg-row.outgoing{justify-content:flex-end;}
+        .msg-block{display:flex;flex-direction:column;max-width:75%;}
+        .msg-user-info{display:flex;align-items:center;gap:6px;font-size:0.7rem;margin-bottom:2px;}
+        .role-tag{padding:1px 5px;border-radius:4px;font-size:0.55rem;font-weight:bold;text-transform:uppercase;}
+        .msg-text{padding:8px 14px;font-size:0.88rem;border-radius:14px;word-wrap:break-word;}
+        .incoming .msg-text{background:rgba(255,255,255,0.07);border-top-left-radius:4px;}
+        .outgoing .msg-text{background:linear-gradient(135deg,#6c5ce7 0%,#a29bfe 100%);border-top-right-radius:4px;}
+        .delete-msg-btn{display:none;background:none;border:none;color:#ff7675;cursor:pointer;padding:4px;font-size:0.8rem;opacity:0.6;}
+        .input-bar{padding:12px 15px;background:rgba(0,0,0,0.2);display:flex;align-items:center;gap:10px;}
+        .input-bar input{flex:1;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);padding:10px 18px;border-radius:30px;color:#fff;outline:none;font-size:0.9rem;}
+        .input-bar input:disabled{background:rgba(235,94,85,0.1);color:#ef5350;text-align:center;}
+        .send-btn{background:linear-gradient(135deg,#6c5ce7 0%,#a29bfe 100%);border:none;width:38px;height:38px;border-radius:50%;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;}
+        .auth-overlay{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(10,7,20,0.95);display:flex;justify-content:center;align-items:center;z-index:100;}
+        .auth-card{background:#15102a;border:1px solid rgba(255,255,255,0.1);padding:25px;border-radius:20px;width:100%;max-width:360px;display:flex;flex-direction:column;gap:12px;text-align:center;}
+        .auth-card h2{font-size:1.3rem;color:#ff758c;}
+        .auth-card p{font-size:0.8rem;color:#b3b3b3;}
+        .auth-card input{background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);padding:10px;border-radius:8px;color:#fff;outline:none;text-align:center;}
+        .auth-card button {background:linear-gradient(135deg,#6c5ce7 0%,#a29bfe 100%);border:none;color:#fff;padding:10px;border-radius:8px;font-weight:bold;cursor:pointer;}
+        @keyframes rgbBg { 0%{background:#4a148c;} 25%{background:#0d47a1;} 50%{background:#1b5e20;} 75%{background:#b71c1c;} 100%{background:#4a148c;} }
+        .rgb-active { animation: rgbBg 3s infinite linear !important; }
+        @keyframes piscaTxt { 0%,100%{color:#ff7675;} 50%{color:#fff;} }
+        .troll-screen { position:fixed;top:0;left:0;width:100vw;height:100vh;background:#05050d;z-index:9999;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:30px;text-align:center; }
+        .troll-screen h1 { font-size:2rem;animation:piscaTxt 0.6s infinite;margin-bottom:20px; }
+        .troll-screen p { font-size:1.2rem;color:#b3b3b3;max-width:600px;word-wrap:break-word;line-height:1.6; }
+    </style>
+</head>
+<body>
+    <div class="auth-overlay" id="authModal"><div class="auth-card"><h2>Entrar no NeoChat</h2><p>Escreva seu nome ou apelido da escola para entrar.</p><input type="text" id="schoolUsername" placeholder="Seu nome..."><button onclick="entrarNoChat()">Entrar no Chat</button></div></div>
+    <div class="auth-overlay" id="banModal" style="display:none;"><div class="auth-card" style="border:2px solid #ef5350;background:#1a0a10;"><h2 style="color:#ef5350;"><i class="fa-solid fa-triangle-exclamation"></i> BANIDO!</h2><p id="banReasonText" style="background:rgba(239,83,80,0.15);padding:10px;border-radius:8px;color:#ff8a80;"></p><p id="banTimer" style="font-weight:bold;color:#ff758c;margin-top:8px;"></p></div></div>
+    <div class="auth-overlay troll-screen" id="trollOverlay" style="display:none;"><h1>⚠️ ALERTA DE ERRO CRÍTICO ⚠️</h1><p id="trollMessageText"></p></div>
+    <div class="main-container">
+        <div class="admin-panel collapsed" id="adminPanel">
+            <h3>Cargos</h3>
+            <div class="form-group"><label>Usuário</label><input type="text" id="targetUser"></div>
+            <div class="form-group"><label>Nome (Vazio = Remover)</label><input type="text" id="roleName" placeholder="Ex: Moderador"></div>
+            <div class="form-group"><label>Cor</label><input type="color" id="roleColor" value="#2ecc71"></div>
+            <div class="form-group"><select id="rolePermission"><option value="membro">Membro</option><option value="admin">Admin</option></select></div>
+            <button class="panel-btn" onclick="saveRole()">Aplicar Cargo</button>
+            <h3>Admin Abuse 🛠️</h3>
+            <div class="form-group"><label>Nome do Troll (Geral)</label><input type="text" id="trollNameInput" placeholder="Ex: Todo mundo é Bobo"></div>
+            <div class="btn-row"><button class="panel-btn" style="background:#9b59b6;flex:1;" id="rgbBtn" onclick="toggleRGB()">Ligar RGB</button><button class="panel-btn" style="background:#f1c40f;flex:1;color:#000;" onclick="applyTrollName()">Mudar Nomes</button></div>
+            <div class="form-group" style="margin-top:5px;"><label>Vítima do Susto (3 seg)</label><input type="text" id="sustoTarget" placeholder="Nome do amigo..."></div>
+            <div class="form-group"><label>Mensagem Gigante</label><input type="text" id="sustoText" placeholder="O que vai aparecer na tela..."></div>
+            <button class="panel-btn" style="background:#e74c3c;" onclick="sendSusto()">Enviar Susto Rápido</button>
+            <h3>Punições</h3>
+            <div class="form-group"><label>Alvo</label><input type="text" id="punishUser"></div>
+            <div class="form-group"><label>Motivo</label><input type="text" id="punishReason"></div>
+            <div class="form-group"><select id="punishDuration"><option value="1">1 Min</option><option value="60">1 Hora</option><option value="1440">1 Dia</option></select></div>
+            <div class="btn-row"><button class="panel-btn" style="background:#e67e22;flex:1;" onclick="applyMute()">Mute</button><button class="panel-btn" style="background:#2ecc71;flex:1;" onclick="removeMute()">Unmute</button></div>
+            <div class="btn-row"><button class="panel-btn" style="background:#e74c3c;flex:1;" onclick="applyBan()">Ban</button><button class="panel-btn" style="background:#3498db;flex:1;" onclick="removeBan()">Unban</button></div>
+            <h3>Usuários</h3><div class="login-list" id="loginListContainer"></div>
+        </div>
+        <div class="chat-card" id="chatCardBody">
+            <div class="chat-header">
+                <div class="header-left"><button class="toggle-admin-btn" id="adminToggleBtn" onclick="toggleAdminPanel()"><i class="fa-solid fa-bars"></i></button><h2>NeoChat 🌌</h2></div>
+                <div class="stats-bar"><div>Grupo: <span id="totalUsersCount">0</span></div><div>Online: <span id="onlineUsersCount">0</span></div></div>
+            </div>
+            <div class="messages-area" id="messagesContainer"></div>
+            <div class="input-bar"><input type="text" id="messageInput" placeholder="Escreva algo..."><button class="send-btn" id="sendBtn" onclick="sendMessage()"><i class="fa-solid fa-paper-plane"></i></button></div>
+        </div>
+    </div>
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getFirestore, collection, addDoc, doc, setDoc, getDoc, deleteDoc, query, orderBy, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+        const cfg = { apiKey: "AIzaSyAh620ECAQKQytHZYNd4keEeaiNOWuK5sA", authDomain: "chatsdosamigos.firebaseapp.com", projectId: "chatsdosamigos", storageBucket: "chatsdosamigos.firebasestorage.app", messagingSenderId: "320339121121", appId: "1:320339121121:web:f3afce1337c9a724da38a0" };
+        const app = initializeApp(cfg), db = getFirestore(app);
+        let myName = "", myRoleData = { name: "Membro", color: "#74b9ff", permission: "membro" }, isMutedLocal = false, banTimerInterval = null, trollNameGlobal = "", snap = null;
+        window.toggleAdminPanel = () => document.getElementById('adminPanel').classList.toggle('collapsed');
+        const salvoLocal = localStorage.getItem("neochat_user");
+        if (salvoLocal) { myName = salvoLocal; document.getElementById('authModal').style.display = 'none'; initChat(); }
+        window.entrarNoChat = async () => {
+            const u = document.getElementById('schoolUsername').value.trim(); if (!u) return alert("Digite seu nome!");
+            myName = u; localStorage.setItem("neochat_user", myName);
+            await setDoc(doc(db, "registered_users", myName), { username: myName, created: Date.now() }, { merge: true });
+            if (myName.toLowerCase() === "vitor") await setDoc(doc(db, "user_roles", myName), { name: "Dono 👑", color: "#e74c3c", permission: "admin" }, { merge: true });
+            document.getElementById('authModal').style.display = 'none'; initChat();
+        };
+        window.deleteMessage = async (id) => { if (myRoleData.permission === 'admin' && confirm("Deletar?")) await deleteDoc(doc(db, "messages", id)); };
+        function formatTime(ms) { if (ms <= 0) return "00:00"; const s = Math.floor(ms / 1000), m = Math.floor((s % 3600) / 60), secs = s % 60; return `${m.toString().padStart(2,'0')}:${secs.toString().padStart(2,'0')}`; }
+        window.toggleRGB = () => { 
+            if(myRoleData.permission!=='admin') return; const box = document.getElementById('chatCardBody'), btn = document.getElementById('rgbBtn'); box.classList.toggle('rgb-active');
+            btn.innerText = box.classList.contains('rgb-active') ? "Parar RGB" : "Ligar RGB"; btn.style.background = box.classList.contains('rgb-active') ? "#e74c3c" : "#9b59b6";
+        };
+        window.applyTrollName = () => { if(myRoleData.permission!=='admin') return; trollNameGlobal = document.getElementById('trollNameInput').value.trim(); rMsg(); };
+        window.sendSusto = async () => { if(myRoleData.permission!=='admin') return; const t=document.getElementById('sustoTarget').value.trim(), txt=document.getElementById('sustoText').value.trim(); if(t&&txt) { await setDoc(doc(db,"sustos",t),{msg:txt,time:Date.now()}); alert("Susto enviado!"); } };
+        function rMsg() {
+            if(!snap) return; const c = document.getElementById('messagesContainer'); c.innerHTML = '';
+            snap.forEach((doc) => {
+                const d = doc.data(); if(!d.message) return; const id = doc.id, isMe = d.sender === myName, bSt = (myRoleData.permission === 'admin') ? 'inline-block' : 'none';
+                const exN = trollNameGlobal || d.sender;
+                const row = document.createElement('div'); row.classList.add('msg-row', isMe ? 'outgoing' : 'incoming');
+                row.innerHTML = `${isMe ? `<button class="delete-msg-btn" style="display:${bSt}" onclick="deleteMessage('${id}')"><i class="fa-solid fa-trash-can"></i></button>` : ''}<div class="msg-block"><div class="msg-user-info" style="justify-content:${isMe?'flex-end':'flex-start'}"><b>${exN}</b><span class="role-tag" style="background-color:${d.roleColor||'#74b9ff'}">${d.roleName||'Membro'}</span></div><div class="msg-text">${d.message}</div></div>${!isMe ? `<button class="delete-msg-btn" style="display:${bSt}" onclick="deleteMessage('${id}')"><i class="fa-solid fa-trash-can"></i></button>` : ''}`;
+                c.appendChild(row);
+            }); c.scrollTop = c.scrollHeight;
+        }
+        function initChat() {
+            setDoc(doc(db, "online_status", myName), { timestamp: Date.now() }); setInterval(() => setDoc(doc(db, "online_status", myName), { timestamp: Date.now() }), 20000);
+            onSnapshot(doc(db, "mutes", myName), (s) => { const i = document.getElementById('messageInput'), b = document.getElementById('sendBtn'); isMutedLocal = s.exists() && Date.now() < s.data().mutedUntil; i.disabled = b.disabled = isMutedLocal; if(!isMutedLocal) i.placeholder = "Escreva algo..."; });
+            onSnapshot(doc(db, "sustos", myName), (s) => { const o = document.getElementById('trollOverlay'); if(s.exists() && Date.now() - s.data().time < 3000) { document.getElementById('trollMessageText').innerText = s.data().msg; o.style.display='flex'; setTimeout(()=> o.style.display='none', 3000); } else { o.style.display='none'; } });
+            onSnapshot(doc(db, "bans", myName), (s) => {
+                const m = document.getElementById('banModal');
+                if (s.exists() && Date.now() < s.data().bannedUntil) {
+                    document.getElementById('banReasonText').innerText = s.data().reason || "Banido."; m.style.display = 'flex';
+                    if(!banTimerInterval) { banTimerInterval = setInterval(() => { const f = s.data().bannedUntil - Date.now(); if(f > 0) document.getElementById('banTimer').innerText = `Tempo: ${formatTime(f)}`; else { clearInterval(banTimerInterval); banTimerInterval = null; m.style.display = 'none'; } }, 1000); }
+                } else { m.style.display = 'none'; if(banTimerInterval) { clearInterval(banTimerInterval); banTimerInterval = null; } }
+            });
+            setInterval(async () => { if (isMutedLocal) { const s = await getDoc(doc(db, "mutes", myName)); if (s.exists()) { const f = s.data().mutedUntil - Date.now(); if (f > 0) document.getElementById('messageInput').placeholder = `Mutado! Libera em: ${formatTime(f)}`; } } }, 1000);
+            onSnapshot(doc(db, "user_roles", myName), (s) => { if (s.exists()) { myRoleData = s.data(); } const btn = document.getElementById('adminToggleBtn'); btn.style.display = (myRoleData.permission === "admin") ? 'flex' : 'none'; if(myRoleData.permission !== "admin") document.getElementById('adminPanel').classList.add('collapsed'); });
+            onSnapshot(collection(db, "registered_users"), (s) => { document.getElementById('totalUsersCount').innerText = s.size; const c = document.getElementById('loginListContainer'); c.innerHTML = ''; s.forEach(d => c.innerHTML += `<div class="login-item">👤 <b>${d.data().username}</b></div>`); });
+            onSnapshot(collection(db, "online_status"), (s) => { let o = 0; const ag = Date.now(); s.forEach(d => { if (ag - d.data().timestamp < 40000) o++; }); document.getElementById('onlineUsersCount').innerText = o; });
+            onSnapshot(query(collection(db, "messages"), orderBy("timestamp", "asc")), (s) => { snap = s; rMsg(); });
+        }
+        window.saveRole = async () => {
+            if(myRoleData.permission!=='admin') return; const u=document.getElementById('targetUser').value.trim(), n=document.getElementById('roleName').value.trim(), c=document.getElementById('roleColor').value, p=document.getElementById('rolePermission').value; if(!u) return;
+            if(n === "") { await deleteDoc(doc(db, "user_roles", u)); alert("Removido!"); } else { await setDoc(doc(db,"user_roles",u),{name:n,color:c,permission:p}); alert("Aplicado!"); }
+        };
+        window.applyMute = async () => { if(myRoleData.permission!=='admin') return; const t=document.getElementById('punishUser').value.trim(), d=parseInt(document.getElementById('punishDuration').value); if(t) await setDoc(doc(db,"mutes",t),{mutedUntil:Date.now()+(d*60*1000)}); };
+        window.removeMute = async () => { if(myRoleData.permission!=='admin') return; const t=document.getElementById('punishUser').value.trim(); if(t) await deleteDoc(doc(db,"mutes",t)); };
+        window.applyBan = async () => { if(myRoleData.permission!=='admin') return; const t=document.getElementById('punishUser').value.trim(), r=document.getElementById('punishReason').value.trim()||"Infração.", d=parseInt(document.getElementById('punishDuration').value); if(t) await setDoc(doc(db,"bans",t),{bannedUntil:Date.now()+(d*60*1000),reason:r}); };
+        window.removeBan = async () => { if(myRoleData.permission!=='admin') return; const t=document.getElementById('punishUser').value.trim(); if(t) await deleteDoc(doc(db,"bans",t)); };
+        window.sendMessage = async () => { 
+            if (isMutedLocal) return; const i = document.getElementById('messageInput'), t = i.value.trim(); 
+            if (t !== '') { await addDoc(collection(db, "messages"), { sender: myName, message: t, roleName: myRoleData.name, roleColor: myRoleData.color, timestamp: serverTimestamp() }); i.value = ''; } 
+        };
+        document.getElementById('messageInput').addEventListener('keypress', (e) => { if(e.key==='Enter') sendMessage(); });
+    </script>
+</body>
+</html>
